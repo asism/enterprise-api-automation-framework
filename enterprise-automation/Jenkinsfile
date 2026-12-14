@@ -1,0 +1,44 @@
+pipeline {
+    agent {
+        docker {
+            image 'mcr.microsoft.com/playwright/java:v1.50.0-noble'
+            args '-u root'
+        }
+    }
+
+    parameters {
+        choice(name: 'TEST_GROUP', choices: ['all', 'ui', 'api', 'integration'],
+               description: 'Test group to execute')
+    }
+
+    environment {
+        MAVEN_OPTS = '-Xmx2g'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps { checkout scm }
+        }
+
+        stage('Run tests') {
+            steps {
+                script {
+                    if (params.TEST_GROUP == 'all') {
+                        sh 'mvn -B clean test'
+                    } else {
+                        sh "mvn -B clean test -Dgroups=${params.TEST_GROUP}"
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'target/surefire-reports/**,target/allure-results/**,target/traces/**',
+                             allowEmptyArchive: true
+            junit testResults: 'target/surefire-reports/TEST-*.xml',
+                  allowEmptyResults: true
+        }
+    }
+}

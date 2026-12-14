@@ -1,0 +1,9 @@
+target/
+.idea/
+*.iml
+.DS_Store
+.env
+
+playwright/.auth/
+storage-state*.json
+*.token
